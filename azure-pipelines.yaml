@@ -5,7 +5,8 @@ pool:
   name: $(AgentPool)
 
 variables:
-  ANSIBLE_HOST_KEY_CHECKING: 'False'
+- group: LAB_ANSIBLE
+  
   # Crie esta secret variable no Azure DevOps:
   # Pipelines > Library > Variable Groups  ou  diretamente nas variáveis do pipeline
   # Nome: ANSIBLE_SSH_KEY  |  Tipo: secret  |  Valor: conteúdo da chave privada
