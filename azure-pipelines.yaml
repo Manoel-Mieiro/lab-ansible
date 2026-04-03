@@ -1,0 +1,49 @@
+trigger:
+  - none
+
+pool:
+  name: $(AgentPool)
+
+variables:
+  ANSIBLE_HOST_KEY_CHECKING: 'False'
+  # Crie esta secret variable no Azure DevOps:
+  # Pipelines > Library > Variable Groups  ou  diretamente nas variáveis do pipeline
+  # Nome: ANSIBLE_SSH_KEY  |  Tipo: secret  |  Valor: conteúdo da chave privada
+
+stages:
+  - stage: AnsibleTest
+    displayName: 'Teste Ansible - Managed Node'
+    jobs:
+      - job: RunPlaybook
+        displayName: 'Executar Playbook Ansible'
+        steps:
+
+          - checkout: self
+
+          # Escreve a chave SSH a partir da secret variable e ajusta permissões
+          - script: |
+              mkdir -p ~/.ssh
+              echo "$(ANSIBLE_SSH_KEY)" > ~/.ssh/ansible_key
+              chmod 600 ~/.ssh/ansible_key
+            displayName: 'Configurar Chave SSH'
+
+          - script: |
+              echo "Versão do Ansible:"
+              ansible --version
+            displayName: 'Checar Ansible'
+
+          - script: |
+              echo "Testando conectividade com o managed-node..."
+              ansible managed -i inventory.ini -m ping
+            displayName: 'Ansible Ad-Hoc Ping'
+
+          - script: |
+              echo "Rodando o playbook..."
+              ansible-playbook -i inventory.ini playbook.yaml
+            displayName: 'Executar Playbook'
+
+          # Limpa a chave do disco ao final
+          - script: |
+              rm -f ~/.ssh/ansible_key
+            displayName: 'Limpar Chave SSH'
+            condition: always()
